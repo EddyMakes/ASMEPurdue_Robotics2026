@@ -1,11 +1,12 @@
 import time
 import paho.mqtt.client as mqtt
 
-BROKER_ADDRESS = "localhost"
+BROKER_ADDRESS = "192.168.1.50"
 BROKER_PORT = 1883
 TOPIC_NAME = "test/number"
 
 mqtt_client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
+mqtt_client.username_pw_set("arm", "robotics")
 mqtt_client.connect(BROKER_ADDRESS, BROKER_PORT)
 mqtt_client.loop_start()
 
