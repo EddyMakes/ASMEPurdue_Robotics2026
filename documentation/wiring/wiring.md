@@ -2,6 +2,8 @@
 ![Rover Wiring Diagram](rover_electronics_master.drawio.png)
 Wiring diagram can be found in this directory. It is a drawio file and a png simultaneously- png can be downloaded and it will render as if it were a typical png, but drawio can also edit it in-place using github sign in, and commit changes. Please do that. 
 
+Some of these explanations focus on our architecture and wiring, some are conceptual. CTRL-F is recommended- or just plug this into an LLM I guess.
+
 ## Explanation
 ### Power
 This explanation is not completely, intentially. It exists to provide a rough explanation of the overall architecture. The diagram is, however, complete.
