@@ -1,6 +1,11 @@
 extends SceneTree
 var app: Control
 var failures: Array[String] = []
+var ports_received := false
+
+func observe_usb(event: Dictionary) -> void:
+	if event.get("type") == "ports" and event.get("ports") is Array:
+		ports_received = true
 
 func check(ok: bool, message: String) -> void:
 	if not ok:
@@ -20,12 +25,18 @@ func key(code: Key, down: bool) -> void:
 func verify() -> void:
 	app = load("res://console.tscn").instantiate()
 	root.add_child(app)
-	for attempt in range(80):
-		if app.usb.bridge_available:
+	app.usb.event_received.connect(observe_usb)
+	for attempt in range(120):
+		if app.usb.bridge_available and ports_received:
 			break
 		await create_timer(.1).timeout
 	check(app.usb.bridge_available, "Missing pyserial bridge")
+	check(ports_received, "USB helper did not respond to a port scan")
+	if ports_received:
+		print("USB_SCAN_OK")
 	check(app.current_screen == "Connect" and not app.armed, "Unsafe initial state")
+	app.on_usb({"type":"ports", "ports":[{"device":"COM14","description":"USB serial device"}]})
+	check(app.port_picker.get_item_metadata(0) == "COM14", "Windows port selection")
 	app.demo_button.pressed.emit()
 	check(app.demo and app.current_screen == "Drive", "Demo did not open Drive")
 	app.drive_arm.pressed.emit()

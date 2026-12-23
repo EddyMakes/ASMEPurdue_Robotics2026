@@ -145,21 +145,26 @@ func configure_window() -> void:
 	DisplayServer.window_set_title("Rover Console")
 	if win.mode != Window.MODE_WINDOWED or win.size != Vector2i(1248,760):
 		return
-	# Godot uses device pixels. Leave room for the macOS title bar and Dock.
+	# Leave room for the title bar and taskbar on smaller laptop displays.
 	var area := DisplayServer.screen_get_usable_rect(win.current_screen)
 	var factor := minf(DisplayServer.screen_get_scale(win.current_screen),
 			minf(area.size.x * .93 / 1248.0,area.size.y * .90 / 760.0))
-	if factor > 1.1:
+	if OS.has_feature("windows") and factor > 0.0 and factor < 1.0:
+		var fitted := Vector2i(Vector2(1248,760) * factor)
+		win.min_size = win.min_size.min(fitted)
+		win.size = fitted
+		win.position = area.position + (area.size - win.size) / 2
+	elif factor > 1.1:
 		win.size = Vector2i(Vector2(1248,760) * factor)
 		win.position = area.position + (area.size - win.size) / 2
 
 
 func build_theme() -> void:
 	display_font = SystemFont.new()
-	display_font.font_names = PackedStringArray(["Helvetica Neue", "Inter", "Arial"])
+	display_font.font_names = PackedStringArray(["Helvetica Neue", "Inter", "Segoe UI", "Arial"])
 	display_font.font_weight = 500
 	heading_font = SystemFont.new()
-	heading_font.font_names = PackedStringArray(["Avenir Next", "Arial"])
+	heading_font.font_names = PackedStringArray(["Avenir Next", "Segoe UI", "Arial"])
 	heading_font.font_weight = 700
 	mono_font = SystemFont.new()
 	mono_font.font_names = PackedStringArray(["Menlo", "Consolas", "Monospace"])
@@ -887,6 +892,7 @@ func update_ports() -> void:
 		port_picker.add_item(device)
 		var index := port_picker.item_count - 1
 		port_picker.set_item_metadata(index, device)
+		port_picker.get_popup().set_item_tooltip(index, item.get("description", device))
 		if device == previous:
 			port_picker.select(index)
 	if ports.is_empty():

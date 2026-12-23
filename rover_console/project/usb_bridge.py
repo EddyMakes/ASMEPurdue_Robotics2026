@@ -3,9 +3,9 @@
 import json
 import os
 import re
-import select
-import sys
 import time
+from queue import Empty, Queue
+from threading import Thread
 
 try:
     import serial
@@ -133,25 +133,47 @@ class USBBridge:
             self.next_probe = now + (0.75 if self.state == "legacy" else 0.35)
 
 
+def read_commands(inbox):
+    """Read the anonymous pipe on Windows and POSIX without blocking serial polling."""
+    while True:
+        try:
+            chunk = os.read(0, 4096)
+        except OSError:
+            chunk = b""
+        inbox.put(chunk)
+        if not chunk:
+            return
+
+
 def run():
     bridge = USBBridge()
     data = bytearray()
+    # Only the main thread accesses the serial port. Bound pending input if USB stalls.
+    inbox = Queue(maxsize=1)
+    Thread(target=read_commands, args=(inbox,), daemon=True).start()
     emit("bridge", available=serial is not None)
     io_errors = (OSError, serial.SerialException) if serial is not None else (OSError,)
     try:
         while True:
             try:
-                if select.select([0], [], [], 0.015)[0]:
-                    chunk = os.read(0, 4096)
-                    if not chunk:
-                        return
+                try:
+                    chunk = inbox.get(timeout=0.015)
+                except Empty:
+                    chunk = None
+                if chunk == b"":
+                    return
+                if chunk:
                     data.extend(chunk)
                     if len(data) > 8192:
                         return
                     while (newline := data.find(b"\n")) >= 0:
                         line = bytes(data[:newline])
                         del data[:newline + 1]
-                        event = json.loads(line)
+                        try:
+                            event = json.loads(line)
+                        except (ValueError, UnicodeError):
+                            emit("log", level="warn", message="Malformed USB command ignored.")
+                            continue
                         if not isinstance(event, dict):
                             continue
                         if event.get("type") == "quit":

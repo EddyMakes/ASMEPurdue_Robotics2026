@@ -1,0 +1,33 @@
+name: Rover Console Windows
+
+on:
+  push:
+    branches: [rover-console]
+    paths:
+      - '.github/workflows/rover-console-windows.yml'
+      - 'rover_console/packaging/build-windows.py'
+      - 'rover_console/packaging/windows-readme.txt'
+      - 'rover_console/project/**'
+      - 'rover_console/tests/**'
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Build and test the Windows x64 ZIP
+    runs-on: windows-2025
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Export and test the extracted app
+        run: python -u rover_console/packaging/build-windows.py
+      - name: Save the tested ZIP
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: rover_console/dist/Rover-Console-*-Windows-x64.zip
+          archive: false
+          if-no-files-found: error
+          retention-days: 7

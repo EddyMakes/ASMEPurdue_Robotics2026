@@ -12,10 +12,22 @@ var bridge_available := false
 func start() -> void:
 	if stdio != null:
 		return
-	# Release builds ship the helper next to the Godot executable.
-	var executable := OS.get_executable_path().get_base_dir().path_join("RoverUSB")
+	var folder := OS.get_executable_path().get_base_dir()
+	var executable := folder.path_join("RoverUSB")
 	var args := PackedStringArray()
-	if not FileAccess.file_exists(executable):
+	if OS.has_feature("windows"):
+		var script := folder.path_join("usb/usb_bridge.py")
+		executable = folder.path_join("usb/python.exe")
+		if OS.has_feature("editor"):
+			script = ProjectSettings.globalize_path(SCRIPT_PATH)
+			executable = OS.get_environment("ROVER_PYTHON")
+			if executable.is_empty():
+				executable = "python.exe"
+		elif not FileAccess.file_exists(executable) or not FileAccess.file_exists(script):
+			report("USB support files missing. Extract the entire Windows ZIP before opening Rover Console.")
+			return
+		args.append_array(PackedStringArray(["-B", "-u", script]))
+	elif not FileAccess.file_exists(executable):
 		executable = OS.get_environment("ROVER_PYTHON")
 		if executable.is_empty():
 			executable = "/usr/bin/env"
@@ -27,7 +39,10 @@ func start() -> void:
 		args.append_array(PackedStringArray(["-u", "-c", source]))
 	var process := OS.execute_with_pipe(executable, args, false)
 	if process.is_empty():
-		report("Could not start Python. Set ROVER_PYTHON to a Python with pyserial.")
+		if OS.has_feature("editor"):
+			report("Could not start Python. Set ROVER_PYTHON to a Python with pyserial.")
+		else:
+			report("Could not start USB support. Check that the complete app was extracted.")
 		return
 	process_id = process["pid"]
 	stdio = process["stdio"]
