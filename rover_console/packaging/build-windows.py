@@ -109,7 +109,7 @@ def check_zip(path, scratch):
                    cwd=scratch, check=True, timeout=45)
     log = scratch / "rover-test.log"
     command = [app / "Rover Console.exe", "--headless", "--quit-after", "3000",
-               "--log-file", log, "--script", ROOT / "tests/verify.gd"]
+               "--log-file", log, "--", "--smoke-test"]
     result = subprocess.run(command, cwd=scratch, env={**os.environ, "ROVER_PYTHON": "missing.exe"},
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=75)
     output = result.stdout.decode("utf-8", errors="replace")

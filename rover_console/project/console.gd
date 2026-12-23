@@ -133,6 +133,9 @@ func _ready() -> void:
 	for value in SCREENS:
 		if ("--screen=" + value.to_lower()) in args:
 			initial = value
+	if "--smoke-test" in args:
+		demo = false
+		initial = "Connect"
 	select_screen(initial)
 	if "--smoke-test" in args:
 		call_deferred("run_smoke_test")
@@ -1459,29 +1462,6 @@ func _notification(what: int) -> void:
 
 
 func run_smoke_test() -> void:
-	demo = true
-	select_screen("Drive")
-	toggle_arm()
-	assert(armed)
-	assert(drive_vector("w") == [speed, speed, speed, speed, speed, speed])
-	assert(drive_vector("d") == [speed, speed, speed, -speed, -speed, -speed])
-	change_selected(false, 1)
-	assert(not armed and drive_vector("+")[1] == 0)
-	choose_mission(0)
-	toggle_preview()
-	await get_tree().process_frame
-	await get_tree().process_frame
-	assert(playing and progress > 0.0)
-	stop_all()
-	assert(not playing and not armed)
-	set_mission(1)
-	progress = 1.0
-	update_mission()
-	assert(mission_heading.text == "180°")
-	select_screen("Diagnostics")
-	assert(diag_values["usb"].text == "DEMO")
-	await get_tree().create_timer(0.5).timeout
-	assert(usb.bridge_available)
-	usb.shutdown()
-	print("ROVER_SMOKE_PASS")
-	get_tree().quit()
+	# A release template only runs scripts bundled in its own resource pack.
+	var checks := preload("res://offline_checks.gd").new()
+	await checks.verify(self)
